@@ -27,8 +27,9 @@ Ocena wykresów Renko z trzech interwałów według profilu handlowego **R11 2.4
 | 4a | Filtr makro ±15 min od zdarzenia o wysokim wpływie | kod (`dane.makro`) | blokada → **ARM**; brak listy → status „nieznany [E]” |
 | 5 | Wszystko TAK | – | **FIRE SELL / FIRE BUY** |
 
-**Ostrzeżenia (nie blokują):** H1 skrajnie wyprzedany / wykupiony oraz cegły tymczasowe
-przeciw kierunkowi. Profil ich nie zawiera, a meta-reguła `przeglad_okresowy` dopuszcza
+**Ostrzeżenia (nie blokują):** H1 skrajnie wyprzedany / wykupiony, cegły tymczasowe
+przeciw kierunkowi oraz spread ≥ 2 cegły M5 (`dane.spread` ÷ `dane.m5_cegla`; koszt
+wejścia przewyższa wtedy sygnał pojedynczej cegły wyzwalacza). Profil ich nie zawiera, a meta-reguła `przeglad_okresowy` dopuszcza
 nową regułę blokującą tylko z incydentem lub danymi z rejestru – dlatego są wyłącznie
 wyświetlane i zapisywane w dzienniku.
 
@@ -63,6 +64,7 @@ Nie dodawaj własnych wniosków („trend spadkowy”, „dobry moment”).
 |---|---|---|
 | `instrument`, `czas` | „GOLD”, „RRRR-MM-DD GG:MM” Europe/Warsaw | okno płynności, makro, licznik dnia |
 | `m5_pctB`, `m5_pctR`, `m5_sar`, `m5_cena` | odczyty M5; `m5_cena` = żółta etykieta | filtr %B, wyzwalacz |
+| `m5_cegla` | wielkość cegły M5 w pkt (ATR) | ostrzeżenie spread / cegła |
 | `entry`, `sl`, `tp`, `spread` | planowane poziomy i spread [U] | ryzyko, RR |
 | `kapital`, `ryzyko_proc`, `wartosc_punktu`, `lot_min`, `lot_krok` | kapitał wolny (PLN), ryzyko % (1,0–1,3), PLN za 1 pkt przy 1 locie | lot, ryzyko |
 | `makro` | lista `{"czas": "RRRR-MM-DD GG:MM", "nazwa": "CPI USA"}` lub `null` | filtr makro |
@@ -96,7 +98,7 @@ python jev_renko.py renko_RRRR-MM-DD_GGMM.json --log renko_log.jsonl \
 python rejestr.py dodaj --plik renko_rejestr.jsonl --czas "2026-11-12 22:40" --instr GOLD \
     --kier S --wejscie FIRE --kapital <PLN> --wynik-pln <±PLN> [--rr-plan --rr-real ...]
 python rejestr.py licznik --plik renko_rejestr.jsonl --dzien 2026-11-12
-python test_offline.py      # 27 testów reguł i rejestru, bez Jev
+python test_offline.py      # 30 testów reguł i rejestru, bez Jev
 python test_wariantow.py    # 9 wariantów × 2 przebiegi z Jev
 ```
 

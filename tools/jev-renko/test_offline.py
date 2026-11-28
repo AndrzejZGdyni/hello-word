@@ -78,6 +78,15 @@ def main():
     info = r.decide(a({**SELL3, "m5_sell_trigger": .9}), .7, .3, None,
                     dict(DANE, m5_pctB=0.03), OK_DNIA)[3]
     bad += info["blokady"] != ["%B"]
+    # spread a cegła M5: ostrzeżenie przy ≥ 2 cegłach, bez wpływu na status
+    for n, dn, exp_w in (("spread 0,9 / cegła 0,1 = 9 cegieł", dict(DANE, spread=0.9, m5_cegla=0.1), True),
+                         ("spread 0,35 / cegła 1,0", dict(DANE, m5_cegla=1.0), False),
+                         ("brak m5_cegla", DANE, False)):
+        st, _, _, info = r.decide(a({**SELL3, "m5_sell_trigger": .9}), .7, .3, None, dn, OK_DNIA)
+        jest = any("cegły M5" in w for w in info["ostrzezenia"])
+        ok = jest == exp_w and st == "FIRE SELL"
+        print(f"{'OK ' if ok else 'ZLE'} ostrzeżenie spreadu: {n:30} {st}")
+        bad += not ok
     s = r.decide(a({**SELL3, "m5_sell_trigger": .9}), .7, .3, None, DANE, OK_DNIA)[3]["setup"]
     # dystans 10 + 0,35 = 10,35; budżet 65 PLN; 65 / (10,35 × 370) = 0,0169 → lot 0,01
     exp_setup = {"lot": 0.01, "rr": round(25 / 10.35, 3), "ryzyko_pln": round(0.01 * 10.35 * 370, 2)}
