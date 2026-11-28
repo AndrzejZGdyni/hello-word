@@ -94,6 +94,24 @@ def main():
     print(f"{'OK ' if got == exp_setup else 'ZLE'} kalkulacja setupu {got}")
     bad += got != exp_setup
 
+    # otwarte pozycje: ryzyko do SL, brak SL, łączne ryzyko z setupem
+    otw = [{"id": 1, "instrument": "GOLD", "kierunek": "S", "entry": 3810.0, "lot": 0.01,
+            "wartosc_punktu": 370.0, "sl": 3820.0},
+           {"id": 2, "instrument": "GOLD", "kierunek": "S", "entry": 3812.0, "lot": 0.01,
+            "wartosc_punktu": 370.0, "sl": None},
+           {"id": 3, "instrument": "ANT", "kierunek": "L", "entry": 92.2, "lot": 1,
+            "wartosc_punktu": 5.0, "sl": 90.1}]
+    e = rj.ekspozycja(otw, 5000.0, "GOLD")
+    ok5 = e["ryzyko_pln"] == 37.0 and e["bez_sl"] == [2] and e["ryzyko_proc"] == 0.74
+    ok6 = rj.ryzyko_pozycji(otw[2]) == 10.5
+    e2, w = r.ostrzezenia_otwarte(otw, DANE, s)   # setup 0,766% + otwarte 0,74% > 1,3%
+    ok7 = any("bez SL" in x for x in w) and any("łączne ryzyko" in x for x in w)
+    ok8 = r.ostrzezenia_otwarte(otw, dict(DANE, instrument="DE40"), s)[1] == []
+    for n, ok in (("ryzyko do SL i pozycje bez SL", ok5), ("ryzyko pozycji ANT", ok6),
+                  ("ostrzeżenia: bez SL i łączne > 1,3%", ok7), ("inny instrument – brak", ok8)):
+        print(f"{'OK ' if ok else 'ZLE'} otwarte: {n}")
+        bad += not ok
+
     # licznik dnia: strata, breakeven, strata → 2 z rzędu; zysk zeruje
     wpisy = [
         {"czas": "2026-11-20 09:30", "wynik_proc": -0.8},

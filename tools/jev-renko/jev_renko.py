@@ -9,7 +9,7 @@ liczy kod z pola `dane`. Opis: README.md.
 Użycie:
     python jev_renko.py renko_RRRR-MM-DD_GGMM.json --dry-run
     python jev_renko.py renko_RRRR-MM-DD_GGMM.json --log renko_log.jsonl \
-        --rejestr renko_rejestr.jsonl --blokady renko_blokady.jsonl
+        --rejestr renko_rejestr.jsonl --blokady renko_blokady.jsonl --otwarte renko_otwarte.jsonl
     python jev_renko.py renko_RRRR-MM-DD_GGMM.json --override m5_sell_trigger=nie
     (klucz: TYPESAFE_API_KEY poza sesją Claude Code w chmurze; w niej dodaje go proxy)
 
@@ -266,6 +266,31 @@ def decide(answers: dict, yes: float, no: float, overrides: dict | None = None,
     return out(f"FIRE {k}", f"checklista FIRE 5×TAK, konfluencja {n}/3")
 
 
+def ostrzezenia_otwarte(otwarte: list[dict], d: dict, setup: dict | None) -> tuple[dict, list[str]]:
+    """Ekspozycja otwartych pozycji na tym instrumencie i łączne ryzyko z nowym setupem.
+    Profil ocenia ryzyko pojedynczej transakcji, więc to tylko ostrzeżenia."""
+    e = rj.ekspozycja(otwarte, d.get("kapital"), d.get("instrument"))
+    w = []
+    if not e["pozycje"]:
+        return e, w
+    proc = f" ({e['ryzyko_proc']:.2f}%)" if e["ryzyko_proc"] is not None else ""
+    if len(e["bez_sl"]) == e["pozycje"]:
+        ry = "nieokreślone"
+    else:
+        ry = ("co najmniej " if e["bez_sl"] else "") + f"{e['ryzyko_pln']} PLN{proc}"
+    w.append(f"otwarte pozycje na {d.get('instrument')}: {e['pozycje']}, ryzyko do SL {ry}")
+    if e["bez_sl"]:
+        w.append(f"pozycja bez SL: #{', #'.join(map(str, e['bez_sl']))} – ryzyko nieokreślone; "
+                 f"nowe wejście zwiększa ekspozycję bez limitu")
+    if setup and e["ryzyko_proc"] is not None:
+        lacznie = round(e["ryzyko_proc"] + setup["ryzyko_proc"], 3)
+        e["lacznie_z_setupem_proc"] = lacznie
+        if lacznie > RYZYKO_MAX:
+            w.append(f"łączne ryzyko z nowym setupem {lacznie:.2f}% > {RYZYKO_MAX}% "
+                     f"(otwarte {e['ryzyko_proc']:.2f}% + setup {setup['ryzyko_proc']:.2f}%)")
+    return e, w
+
+
 def blokada_wpis(d: dict, info: dict, czas: datetime | None) -> dict:
     s = info["setup"] or {}
     par = []
@@ -321,6 +346,7 @@ def main() -> None:
     ap.add_argument("--log", default="renko_log.jsonl")
     ap.add_argument("--rejestr", help="rejestr transakcji (licznik dnia), np. renko_rejestr.jsonl")
     ap.add_argument("--blokady", default="renko_blokady.jsonl", help="rejestr blokad")
+    ap.add_argument("--otwarte", help="otwarte pozycje (rejestr.py otwarta), np. renko_otwarte.jsonl")
     ap.add_argument("--yes", type=float, default=0.7, help="próg 'tak' dla noul")
     ap.add_argument("--no", type=float, default=0.3, help="próg 'nie' dla noul")
     ap.add_argument("--override", action="append", default=[], metavar="KLUCZ=tak|nie",
@@ -349,6 +375,10 @@ def main() -> None:
     answers = jr.extract_answers(resp)
     model_v = decide(answers, args.yes, args.no, None, dane, licznik)[2]
     status, reason, v, info = decide(answers, args.yes, args.no, overrides, dane, licznik)
+    if args.otwarte:
+        info["ekspozycja"], w = ostrzezenia_otwarte(rj.wczytaj(Path(args.otwarte)), dane,
+                                                    info["setup"])
+        info["ostrzezenia"] += w
     record = {
         "timestamp": datetime.now(jr.TZ).isoformat(timespec="seconds"),
         "model": resp.get("model", payload["model"]),

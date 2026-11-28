@@ -8,8 +8,8 @@ Ocena wykresów Renko z trzech interwałów według profilu handlowego **R11 2.4
 - **Kod** (`decide()` w `jev_renko.py`) liczy reguły **liczbowe** profilu z pola `dane`:
   limit dnia, bramka konfluencji, wyzwalacz (%R, SAR), okno płynności, %B, filtr makro,
   ryzyko i RR po kosztach, lot.
-- **Rejestr** (`rejestr.py`) prowadzi rejestr transakcji i liczy licznik dnia;
-  `jev_renko.py` dopisuje rejestr blokad.
+- **Rejestr** (`rejestr.py`) prowadzi rejestr zamkniętych transakcji i liczy licznik dnia,
+  a w osobnym pliku – otwarte pozycje z ryzykiem do SL; `jev_renko.py` dopisuje rejestr blokad.
 
 > **Analiza edukacyjna; nie stanowi porady inwestycyjnej.** CFD to instrumenty lewarowane
 > wysokiego ryzyka; znaczna większość rachunków detalicznych traci kapitał. Skuteczność
@@ -94,21 +94,34 @@ bez oceny analityka.
 cd tools/jev-renko
 python jev_renko.py renko_RRRR-MM-DD_GGMM.json --dry-run
 python jev_renko.py renko_RRRR-MM-DD_GGMM.json --log renko_log.jsonl \
-    --rejestr renko_rejestr.jsonl --blokady renko_blokady.jsonl
+    --rejestr renko_rejestr.jsonl --blokady renko_blokady.jsonl --otwarte renko_otwarte.jsonl
 python rejestr.py dodaj --plik renko_rejestr.jsonl --czas "2026-11-12 22:40" --instr GOLD \
     --kier S --wejscie FIRE --kapital <PLN> --wynik-pln <±PLN> [--rr-plan --rr-real ...]
 python rejestr.py licznik --plik renko_rejestr.jsonl --dzien 2026-11-12
-python test_offline.py      # 30 testów reguł i rejestru, bez Jev
+python rejestr.py otwarta --otwarte renko_otwarte.jsonl --czas "2026-11-21 20:00" \
+    --instr ANTHROPIC --kier L --entry 92.2 --lot 1 --wartosc-punktu 5.0 [--sl 90.1 --tp ...]
+python rejestr.py sl --otwarte renko_otwarte.jsonl --id 1 --sl 90.1
+python rejestr.py otwarte --otwarte renko_otwarte.jsonl --kapital <PLN>
+python rejestr.py zamknij --otwarte renko_otwarte.jsonl --plik renko_rejestr.jsonl --id 1 \
+    --czas "2026-11-28 15:00" --wejscie wyjątek --kapital <PLN> --wynik-pln <±PLN>
+python test_offline.py      # 34 testy reguł i rejestru, bez Jev
 python test_wariantow.py    # 9 wariantów × 2 przebiegi z Jev
 ```
+
+**Otwarte pozycje.** Ryzyko pozycji = lot × |entry − SL| × wartość punktu (PLN za 1 pkt
+przy 1 locie); pozycja bez SL ma ryzyko nieokreślone. `zamknij` przenosi pozycję do rejestru
+transakcji (uzupełnia entry, SL, TP, ryzyko planowane i czas trwania). Z `--otwarte`
+`jev_renko.py` wyświetla ostrzeżenia (nie blokują – profil ocenia ryzyko pojedynczej
+transakcji): otwarte pozycje na tym instrumencie, pozycje bez SL oraz łączne ryzyko
+z nowym setupem powyżej 1,3%.
 
 Kody wyjścia `jev_renko.py`: `0` CZEKAĆ, `1` błąd, `2` FIRE SELL, `3` FIRE BUY,
 `4` SPRAWDŹ, `5` ARM, `6` SESJA ZAKOŃCZONA. `TYPESAFE_API_KEY` jest potrzebny tylko poza
 sesją Claude Code w chmurze.
 
 Wpisy BLOKADA i REJESTR są drukowane w formacie wklejki profilu. **Pliki
-`renko_log.jsonl`, `renko_rejestr.jsonl`, `renko_blokady.jsonl` i `renko_warianty.csv`
-zawierają dane rachunku i są wykluczone z repozytorium** (repozytorium jest publiczne).
+`renko_log.jsonl`, `renko_rejestr.jsonl`, `renko_otwarte.jsonl`, `renko_blokady.jsonl`
+i `renko_warianty.csv` zawierają dane rachunku i są wykluczone z repozytorium** (repozytorium jest publiczne).
 Filtr makro nie pobiera kalendarza sam – listę zdarzeń trzeba podać w `dane.makro`.
 
 ## 5. Test wariantów (12.11.2026, `jev-1.14.0`)
