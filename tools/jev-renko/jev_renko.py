@@ -274,8 +274,11 @@ def ostrzezenia_otwarte(otwarte: list[dict], d: dict, setup: dict | None) -> tup
     if not e["pozycje"]:
         return e, w
     proc = f" ({e['ryzyko_proc']:.2f}%)" if e["ryzyko_proc"] is not None else ""
-    w.append(f"otwarte pozycje na {d.get('instrument')}: {e['pozycje']}, ryzyko do SL "
-             f"{e['ryzyko_pln']} PLN{proc}")
+    if len(e["bez_sl"]) == e["pozycje"]:
+        ry = "nieokreślone"
+    else:
+        ry = ("co najmniej " if e["bez_sl"] else "") + f"{e['ryzyko_pln']} PLN{proc}"
+    w.append(f"otwarte pozycje na {d.get('instrument')}: {e['pozycje']}, ryzyko do SL {ry}")
     if e["bez_sl"]:
         w.append(f"pozycja bez SL: #{', #'.join(map(str, e['bez_sl']))} – ryzyko nieokreślone; "
                  f"nowe wejście zwiększa ekspozycję bez limitu")

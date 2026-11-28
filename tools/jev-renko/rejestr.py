@@ -183,7 +183,11 @@ def lista_otwartych(a) -> None:
     e = ekspozycja(wpisy, a.kapital)
     proc = f" ({pl(e['ryzyko_proc'], 2)}%)" if e["ryzyko_proc"] is not None else ""
     bez = f" │ bez SL: #{', #'.join(map(str, e['bez_sl']))}" if e["bez_sl"] else ""
-    print(f"RAZEM │ pozycje {e['pozycje']} │ ryzyko do SL {pl(e['ryzyko_pln'], 2)} PLN{proc}{bez}")
+    if e["pozycje"] and len(e["bez_sl"]) == e["pozycje"]:
+        ry = "NIEOKREŚLONE"
+    else:
+        ry = ("co najmniej " if e["bez_sl"] else "") + f"{pl(e['ryzyko_pln'], 2)} PLN{proc}"
+    print(f"RAZEM │ pozycje {e['pozycje']} │ ryzyko do SL {ry}{bez}")
 
 
 def zamknij(a) -> None:
