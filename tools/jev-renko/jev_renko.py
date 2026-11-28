@@ -61,6 +61,9 @@ RR_MIN = 1.8                  # 6. filtr RR: ≥ 1,8 po kosztach
 PCTB_SHORT_MIN, PCTB_LONG_MAX = 0.05, 0.95   # 7. filtr gonienia rynku (M5)
 MAKRO_MIN = 15                # 9. filtr zdarzeń makro: ±15 min
 PCTR_SELL_MAX, PCTR_BUY_MIN = -30, -70       # wyzwalacz M5: SELL %R < −30, BUY %R > −70
+# Ostrzeżenie spoza profilu (nie blokuje; reguła 'przeglad_okresowy'): spread ≥ 2 cegły M5
+# oznacza, że koszt wejścia przewyższa sygnał pojedynczej cegły wyzwalacza.
+SPREAD_CEGLY_MAX = 2.0
 
 EXIT_CODES = {"CZEKAĆ": 0, "FIRE SELL": 2, "FIRE BUY": 3, "SPRAWDŹ": 4, "ARM": 5,
               "SESJA ZAKOŃCZONA": 6}
@@ -96,7 +99,7 @@ def validate(payload: dict) -> None:
             parse_czas(dane)
         except ValueError:
             errors.append("dane.czas: oczekiwano 'RRRR-MM-DD GG:MM' (Europe/Warsaw)")
-        for k in ("m5_pctB", "m5_pctR", "m5_sar", "m5_cena", "spread", "wartosc_punktu", "kapital", "ryzyko_proc",
+        for k in ("m5_pctB", "m5_pctR", "m5_sar", "m5_cena", "m5_cegla", "spread", "wartosc_punktu", "kapital", "ryzyko_proc",
                   "entry", "sl", "tp", "lot_min", "lot_krok"):
             if dane.get(k) is not None and not isinstance(dane[k], (int, float)):
                 errors.append(f"dane.{k}: oczekiwano liczby")
@@ -144,10 +147,20 @@ def decide(answers: dict, yes: float, no: float, overrides: dict | None = None,
     v.update(overrides or {})
     d = dane or {}
     info = {"kierunek": None, "konfluencja": None, "zgodne": [], "ostrzezenia": [],
-            "checklista": None, "blokady": [], "setup": None, "makro": "nieznany [E]"}
+            "checklista": None, "blokady": [], "setup": None, "makro": "nieznany [E]",
+            "spread_cegly": None}
 
     def out(status, reason):
         return status, reason, v, info
+
+    # ostrzeżenie: spread a wielkość cegły M5 (nie blokuje)
+    spread, cegla = d.get("spread"), d.get("m5_cegla")
+    if spread is not None and cegla:
+        info["spread_cegly"] = round(spread / cegla, 2)
+        if info["spread_cegly"] >= SPREAD_CEGLY_MAX:
+            info["ostrzezenia"].append(
+                f"spread {spread} pkt = {info['spread_cegly']:.1f} cegły M5 (cegła {cegla} pkt) – "
+                f"koszt wejścia przewyższa sygnał jednej cegły; rozważ RR i wielkość cegły")
 
     # 0. limit strat dziennych (warunek wstępny – blokuje także setupy)
     if licznik is None:
