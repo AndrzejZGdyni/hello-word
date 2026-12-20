@@ -36,17 +36,20 @@
   CSV nie trafiają do repozytorium (repozytorium jest publiczne). Pełnego profilu R11
   (historia incydentów, wyniki w PLN) nie zapisuj w repozytorium – w kodzie są tylko progi.
 
-## HyperFrames – montaż YouTube Shorts
+## Filmy na YouTube (Shorts i dłuższe) – skille
 
-- Skille w `.claude/skills/` (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`,
-  `media-use`, `reverse-any-video`, `style-sampling`); pochodzenie i aktualizacja:
-  `.claude/skills/HYPERFRAMES.md`.
-- Shorts: format 1080×1920, kontrola `--safe-zone shorts`
-  (`.claude/skills/hyperframes/references/types/vertical.md`). Scenariusz, tytuł i opis
-  przygotowuje skill `shorty-defaulty`, montaż i render – `hyperframes`.
+- Planowanie i tekst: skille `yt-*` (`.claude/skills/YOUTUBE.md`) – pomysły (`yt-plan`,
+  `yt-viral`), scenariusz z oceną haczyka (`yt-script`), tytuł z miniaturą (`yt-package`),
+  opis i tagi (`yt-seo`), rozdziały (`yt-chapters`), Shorts z dłuższego filmu (`yt-shorts`),
+  lista cięć (`yt-edit`), analiza utrzymania widzów (`yt-retention`), komentarze (`yt-comment`).
+- Montaż i render: skille HyperFrames (`.claude/skills/HYPERFRAMES.md`); Shorts w formacie
+  1080×1920 z kontrolą `--safe-zone shorts`.
+- Poradnik krok po kroku: `docs/youtube-poradnik.md`.
+- Profil głosu kanału: skille `yt-*` czytają `~/.claude/youtube/voice.md`; w tym repozytorium
+  używaj zamiast niego `.claude/youtube/voice.md` (szablon do wypełnienia).
 - Statystyki użycia HyperFrames są wyłączone (`HYPERFRAMES_NO_TELEMETRY=1`
   w `.claude/settings.json`); nie usuwaj tego bez prośby użytkownika.
-- Płatne funkcje HeyGen (awatary, generowane wideo, kredyty) uruchamiaj tylko na wyraźną prośbę.
+- Płatne funkcje (HeyGen: awatary, generowane wideo, kredyty) uruchamiaj tylko na wyraźną prośbę.
   Nagrania źródłowe i wyrenderowane pliki MP4 nie trafiają do repozytorium.
 
 ## Styl odpowiedzi
