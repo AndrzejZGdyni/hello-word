@@ -36,6 +36,19 @@
   CSV nie trafiają do repozytorium (repozytorium jest publiczne). Pełnego profilu R11
   (historia incydentów, wyniki w PLN) nie zapisuj w repozytorium – w kodzie są tylko progi.
 
+## HyperFrames – montaż YouTube Shorts
+
+- Skille w `.claude/skills/` (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`,
+  `media-use`, `reverse-any-video`, `style-sampling`); pochodzenie i aktualizacja:
+  `.claude/skills/HYPERFRAMES.md`.
+- Shorts: format 1080×1920, kontrola `--safe-zone shorts`
+  (`.claude/skills/hyperframes/references/types/vertical.md`). Scenariusz, tytuł i opis
+  przygotowuje skill `shorty-defaulty`, montaż i render – `hyperframes`.
+- Statystyki użycia HyperFrames są wyłączone (`HYPERFRAMES_NO_TELEMETRY=1`
+  w `.claude/settings.json`); nie usuwaj tego bez prośby użytkownika.
+- Płatne funkcje HeyGen (awatary, generowane wideo, kredyty) uruchamiaj tylko na wyraźną prośbę.
+  Nagrania źródłowe i wyrenderowane pliki MP4 nie trafiają do repozytorium.
+
 ## Styl odpowiedzi
 
 - Każdą odpowiedź kończ sekcją **Sugestie:** z ponumerowaną listą (2–4 pozycje)
